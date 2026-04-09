@@ -1,0 +1,628 @@
+!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Super Reader Quest</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Segoe UI',sans-serif;background:#0a0a1a;color:#fff;min-height:100vh;overflow-x:hidden;}
+
+/* ── STARS BG ── */
+.stars{position:fixed;inset:0;pointer-events:none;z-index:0;}
+.star{position:absolute;border-radius:50%;background:#fff;animation:twinkle var(--d) ease-in-out infinite;}
+@keyframes twinkle{0%,100%{opacity:.2;transform:scale(1);}50%{opacity:1;transform:scale(1.5);}}
+
+/* ── WELCOME ── */
+#welcome{position:relative;min-height:100vh;display:flex;align-items:center;justify-content:center;z-index:1;
+  background:radial-gradient(ellipse at 50% 0%,#3b0764 0%,#1e0042 40%,#0a0a1a 100%);}
+.welcome-glow{position:absolute;width:600px;height:600px;border-radius:50%;
+  background:radial-gradient(circle,rgba(139,92,246,.35) 0%,transparent 70%);
+  top:50%;left:50%;transform:translate(-50%,-60%);pointer-events:none;}
+.wcard{position:relative;z-index:2;text-align:center;padding:50px 40px;max-width:480px;width:100%;
+  background:rgba(255,255,255,.04);border:1px solid rgba(139,92,246,.4);border-radius:28px;
+  backdrop-filter:blur(20px);box-shadow:0 0 60px rgba(139,92,246,.3),inset 0 1px 0 rgba(255,255,255,.1);}
+.game-logo{font-size:3.2em;font-weight:900;text-transform:uppercase;letter-spacing:3px;
+  background:linear-gradient(135deg,#ffd700,#ff6b35,#ec4899);-webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  text-shadow:none;filter:drop-shadow(0 0 20px rgba(255,165,0,.5));margin-bottom:4px;}
+.game-sub{font-size:.85em;letter-spacing:4px;text-transform:uppercase;color:rgba(196,181,253,.7);margin-bottom:30px;}
+.trophy-icon{font-size:4.5em;margin-bottom:16px;filter:drop-shadow(0 0 20px gold);animation:float 3s ease-in-out infinite;}
+@keyframes float{0%,100%{transform:translateY(0);}50%{transform:translateY(-12px);}}
+.wcard p{color:rgba(196,181,253,.85);line-height:1.8;margin-bottom:26px;font-size:.95em;}
+.wcard strong{color:#fbbf24;}
+.name-input{width:100%;padding:15px 20px;border-radius:14px;border:2px solid rgba(139,92,246,.5);
+  background:rgba(255,255,255,.06);color:#fff;font-size:1em;outline:none;margin-bottom:16px;
+  transition:.3s;text-align:center;}
+.name-input::placeholder{color:rgba(255,255,255,.35);}
+.name-input:focus{border-color:#a78bfa;box-shadow:0 0 20px rgba(167,139,250,.3);}
+.btn-start{width:100%;padding:16px;border:none;border-radius:14px;cursor:pointer;font-size:1.1em;font-weight:800;
+  letter-spacing:1px;text-transform:uppercase;
+  background:linear-gradient(135deg,#7c3aed,#ec4899);color:#fff;
+  box-shadow:0 8px 30px rgba(124,58,237,.5);transition:.2s;position:relative;overflow:hidden;}
+.btn-start::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.15) 0%,transparent 100%);}
+.btn-start:hover{transform:translateY(-2px);box-shadow:0 12px 40px rgba(124,58,237,.7);}
+.hct-tag{font-size:.68em;color:rgba(255,255,255,.25);margin-top:18px;letter-spacing:1px;}
+
+/* ── APP SHELL ── */
+#app{display:none;min-height:100vh;position:relative;z-index:1;}
+
+/* ── HUD ── */
+.hud{background:rgba(0,0,0,.6);backdrop-filter:blur(20px);border-bottom:1px solid rgba(139,92,246,.3);
+  padding:12px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
+.hud-title{font-weight:900;font-size:1.05em;letter-spacing:2px;text-transform:uppercase;
+  background:linear-gradient(90deg,#a78bfa,#ec4899);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.hud-player{display:flex;align-items:center;gap:10px;}
+.hud-avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#ec4899);
+  display:flex;align-items:center;justify-content:center;font-size:1em;border:2px solid rgba(167,139,250,.5);}
+.hud-name{font-size:.85em;color:#c4b5fd;}
+.badge-tray{display:flex;gap:6px;align-items:center;}
+.tray-badge{font-size:1.3em;filter:grayscale(1) opacity(.25);transition:.4s;}
+.tray-badge.lit{filter:none;animation:badgePop .4s ease;}
+@keyframes badgePop{0%{transform:scale(0);}70%{transform:scale(1.3);}100%{transform:scale(1);}}
+
+/* ── WORLD MAP ── */
+#worldmap{padding:30px 20px;max-width:800px;margin:0 auto;position:relative;}
+.map-title{text-align:center;margin-bottom:28px;}
+.map-title h2{font-size:1.6em;font-weight:900;text-transform:uppercase;letter-spacing:3px;
+  background:linear-gradient(90deg,#ffd700,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 0 10px rgba(255,215,0,.4));}
+.map-title p{color:rgba(196,181,253,.6);font-size:.82em;margin-top:6px;letter-spacing:1px;}
+.worlds-path{display:flex;flex-direction:column;gap:0;position:relative;}
+.path-connector{height:36px;display:flex;align-items:center;justify-content:center;
+  background:repeating-linear-gradient(to bottom,transparent 0%,transparent 40%,rgba(139,92,246,.4) 40%,rgba(139,92,246,.4) 60%,transparent 60%);
+  background-size:4px 12px;width:4px;margin:0 auto;}
+
+/* WORLD CARD */
+.world-card{position:relative;border-radius:20px;padding:0;overflow:hidden;cursor:pointer;
+  border:2px solid rgba(139,92,246,.2);transition:.3s;margin:0 8px;}
+.world-card.done{border-color:rgba(251,191,36,.6);}
+.world-card.unlocked{border-color:rgba(139,92,246,.6);}
+.world-card.locked{opacity:.5;cursor:not-allowed;}
+.world-card.unlocked:hover{transform:translateY(-4px);box-shadow:0 20px 60px rgba(139,92,246,.4);}
+.world-card.done:hover{transform:translateY(-4px);box-shadow:0 20px 60px rgba(251,191,36,.3);}
+.world-bg{padding:22px 22px 18px;display:flex;align-items:center;gap:18px;position:relative;}
+.world-bg::before{content:'';position:absolute;inset:0;background:var(--wbg);opacity:.15;}
+.world-num{position:absolute;top:12px;left:14px;font-size:.72em;font-weight:900;letter-spacing:2px;
+  text-transform:uppercase;color:rgba(255,255,255,.4);}
+.world-emoji-wrap{font-size:3em;filter:drop-shadow(0 4px 12px rgba(0,0,0,.5));position:relative;z-index:1;flex-shrink:0;}
+.world-info{flex:1;position:relative;z-index:1;}
+.world-info h3{font-size:1.05em;font-weight:800;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.5);}
+.world-level-tag{display:inline-block;font-size:.68em;font-weight:700;letter-spacing:1px;
+  padding:3px 10px;border-radius:20px;background:rgba(255,255,255,.1);color:rgba(255,255,255,.7);
+  margin:5px 0;text-transform:uppercase;}
+.world-stars{font-size:1em;letter-spacing:2px;margin-top:4px;}
+.world-status{font-size:.75em;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-top:4px;}
+.world-status.s-done{color:#fbbf24;}
+.world-status.s-unlocked{color:#a78bfa;}
+.world-status.s-locked{color:rgba(255,255,255,.3);}
+.world-badge-right{font-size:2.5em;position:relative;z-index:1;}
+.badge-glow{filter:drop-shadow(0 0 14px gold);}
+.badge-grey{filter:grayscale(1) opacity(.2);}
+.world-prog-bar{height:4px;background:rgba(255,255,255,.08);margin:0 22px 16px;}
+.world-prog-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,#7c3aed,#ec4899);transition:.6s;}
+.cert-unlock{text-align:center;margin-top:24px;padding:28px;
+  background:linear-gradient(135deg,rgba(251,191,36,.1),rgba(239,68,68,.1));
+  border:2px solid rgba(251,191,36,.4);border-radius:20px;backdrop-filter:blur(10px);}
+.cert-unlock p{color:#fbbf24;font-weight:800;font-size:1.05em;margin-bottom:14px;letter-spacing:1px;}
+.btn-cert{padding:15px 36px;border:none;border-radius:14px;cursor:pointer;font-size:1em;font-weight:800;
+  letter-spacing:1px;text-transform:uppercase;
+  background:linear-gradient(135deg,#fbbf24,#ef4444);color:#fff;
+  box-shadow:0 8px 30px rgba(251,191,36,.4);transition:.2s;}
+.btn-cert:hover{transform:translateY(-2px);box-shadow:0 12px 40px rgba(251,191,36,.6);}
+
+/* ── WORLD VIEW ── */
+#worldview{display:none;max-width:760px;margin:0 auto;}
+.wv-top{background:rgba(0,0,0,.4);backdrop-filter:blur(20px);padding:16px 22px;
+  display:flex;align-items:center;gap:12px;border-bottom:1px solid rgba(139,92,246,.2);}
+.btn-back{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:#a78bfa;
+  padding:8px 16px;border-radius:10px;cursor:pointer;font-size:.85em;font-weight:700;transition:.2s;}
+.btn-back:hover{background:rgba(139,92,246,.2);}
+.wv-top-icon{font-size:1.8em;}
+.wv-top h2{font-size:1.05em;font-weight:800;color:#e9d5ff;flex:1;}
+.wv-top-level{font-size:.72em;background:rgba(139,92,246,.25);border:1px solid rgba(139,92,246,.4);
+  color:#c4b5fd;padding:4px 10px;border-radius:20px;letter-spacing:1px;font-weight:700;}
+
+/* CHALLENGE TABS */
+.ch-tabs{display:flex;background:rgba(0,0,0,.3);border-bottom:1px solid rgba(255,255,255,.06);overflow-x:auto;}
+.ch-tab{flex:1;min-width:70px;padding:12px 8px;text-align:center;font-size:.75em;font-weight:700;
+  color:rgba(255,255,255,.3);border:none;background:none;cursor:pointer;
+  border-bottom:3px solid transparent;letter-spacing:.5px;text-transform:uppercase;transition:.2s;white-space:nowrap;}
+.ch-tab.active{color:#a78bfa;border-bottom-color:#7c3aed;background:rgba(124,58,237,.1);}
+.ch-tab.done-tab{color:#34d399;}
+.ch-tab.locked-tab{cursor:not-allowed;}
+
+/* ── PANELS ── */
+.panel{padding:22px;}
+.reading-box{background:rgba(255,255,255,.04);border:1px solid rgba(139,92,246,.25);
+  border-left:4px solid #7c3aed;border-radius:14px;padding:20px;line-height:2;font-size:.94em;
+  margin-bottom:20px;color:rgba(255,255,255,.85);}
+.reading-box p{margin-bottom:12px;}
+.panel-hint{color:rgba(196,181,253,.6);font-size:.83em;margin-bottom:16px;letter-spacing:.5px;}
+
+/* ACTION BUTTONS */
+.btn-action{padding:14px 28px;border:none;border-radius:12px;cursor:pointer;font-size:.95em;font-weight:800;
+  letter-spacing:1px;text-transform:uppercase;
+  background:linear-gradient(135deg,#7c3aed,#ec4899);color:#fff;
+  box-shadow:0 6px 24px rgba(124,58,237,.4);transition:.2s;position:relative;overflow:hidden;}
+.btn-action::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.12) 0%,transparent 60%);}
+.btn-action:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(124,58,237,.6);}
+.btn-action:disabled{opacity:.35;cursor:not-allowed;transform:none;}
+.btn-retry{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);color:#a78bfa;
+  padding:12px 24px;border-radius:12px;cursor:pointer;font-size:.88em;font-weight:700;
+  text-transform:uppercase;letter-spacing:1px;transition:.2s;}
+.btn-retry:hover{background:rgba(139,92,246,.15);}
+.btn-next{padding:12px 26px;border:none;border-radius:12px;cursor:pointer;font-size:.88em;font-weight:800;
+  letter-spacing:1px;text-transform:uppercase;background:linear-gradient(135deg,#059669,#0891b2);
+  color:#fff;box-shadow:0 6px 20px rgba(5,150,105,.35);transition:.2s;}
+.btn-next:hover{transform:translateY(-2px);}
+
+/* WORD MATCH */
+.match-container{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px;}
+.match-col{display:flex;flex-direction:column;gap:9px;}
+.match-word{background:rgba(124,58,237,.15);border:2px solid rgba(139,92,246,.4);border-radius:12px;
+  padding:12px 14px;cursor:pointer;font-weight:700;color:#c4b5fd;text-align:center;transition:.2s;font-size:.88em;}
+.match-word:hover{background:rgba(124,58,237,.3);border-color:#a78bfa;}
+.match-def{background:rgba(236,72,153,.1);border:2px solid rgba(236,72,153,.3);border-radius:12px;
+  padding:12px 14px;cursor:pointer;color:#f9a8d4;text-align:center;transition:.2s;font-size:.82em;line-height:1.4;}
+.match-def:hover{background:rgba(236,72,153,.2);border-color:#f472b6;}
+.match-word.sel,.match-def.sel{border-color:#a78bfa;background:rgba(124,58,237,.4);color:#fff;
+  box-shadow:0 0 16px rgba(124,58,237,.5);}
+.match-word.ok,.match-def.ok{background:rgba(5,150,105,.2);border-color:#34d399;color:#6ee7b7;cursor:default;}
+.match-word.bad,.match-def.bad{background:rgba(239,68,68,.2);border-color:#f87171;color:#fca5a5;}
+.match-progress{text-align:center;color:rgba(196,181,253,.4);font-size:.78em;letter-spacing:1px;margin-top:6px;}
+
+/* FILL BLANK */
+.fb-q{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:14px;
+  padding:18px;margin-bottom:13px;}
+.fb-q p{font-size:.92em;line-height:1.8;margin-bottom:12px;color:rgba(255,255,255,.85);}
+.blank-word{color:#fbbf24;font-size:1.05em;font-weight:700;}
+.fb-opts{display:flex;flex-wrap:wrap;gap:8px;}
+.fb-opt{padding:8px 18px;border-radius:10px;border:2px solid rgba(139,92,246,.3);
+  background:rgba(124,58,237,.12);color:#c4b5fd;cursor:pointer;font-size:.86em;font-weight:600;transition:.15s;}
+.fb-opt:hover{background:rgba(124,58,237,.3);border-color:#a78bfa;color:#fff;}
+.fb-opt.sel{background:rgba(124,58,237,.4);border-color:#a78bfa;color:#fff;box-shadow:0 0 12px rgba(124,58,237,.4);}
+.fb-opt.ok{background:rgba(5,150,105,.25);border-color:#34d399;color:#6ee7b7;}
+.fb-opt.bad{background:rgba(239,68,68,.2);border-color:#f87171;color:#fca5a5;}
+
+/* COMPREHENSION */
+.comp-q{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:18px;margin-bottom:13px;}
+.qtype-tag{display:inline-block;font-size:.68em;font-weight:700;letter-spacing:1px;
+  text-transform:uppercase;padding:3px 10px;border-radius:20px;margin-bottom:8px;
+  background:rgba(236,72,153,.2);color:#f9a8d4;border:1px solid rgba(236,72,153,.3);}
+.qtxt{font-size:.92em;color:#e9d5ff;margin-bottom:12px;font-weight:600;line-height:1.5;}
+.comp-opts{display:flex;flex-direction:column;gap:7px;}
+.comp-opt{padding:11px 16px;border-radius:10px;border:2px solid rgba(255,255,255,.07);
+  background:rgba(255,255,255,.03);cursor:pointer;font-size:.86em;text-align:left;
+  color:rgba(255,255,255,.75);transition:.2s;}
+.comp-opt:hover{border-color:rgba(139,92,246,.5);background:rgba(124,58,237,.15);color:#fff;}
+.comp-opt.sel{border-color:#7c3aed;background:rgba(124,58,237,.25);color:#fff;}
+.comp-opt.ok{background:rgba(5,150,105,.2);border-color:#34d399;color:#6ee7b7;}
+.comp-opt.bad{background:rgba(239,68,68,.15);border-color:#f87171;color:#fca5a5;}
+
+/* RESULT BOX */
+.result-box{border-radius:16px;padding:24px;text-align:center;margin-top:18px;}
+.result-pass{background:linear-gradient(135deg,rgba(5,150,105,.2),rgba(6,182,212,.15));
+  border:2px solid rgba(52,211,153,.4);}
+.result-fail{background:linear-gradient(135deg,rgba(239,68,68,.1),rgba(245,158,11,.1));
+  border:2px solid rgba(251,191,36,.3);}
+.score-big{font-size:2.4em;font-weight:900;display:block;margin-bottom:6px;}
+.score-pass{background:linear-gradient(135deg,#34d399,#0891b2);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.score-fail{color:#fbbf24;}
+.result-msg{color:rgba(255,255,255,.65);font-size:.88em;margin-bottom:16px;}
+
+/* BADGE PAGE */
+.badge-page{padding:30px 22px;text-align:center;}
+.badge-burst{font-size:5em;animation:burst .5s cubic-bezier(.36,.07,.19,.97) both;
+  filter:drop-shadow(0 0 30px gold);margin-bottom:10px;display:block;}
+@keyframes burst{0%{transform:scale(0) rotate(-20deg);opacity:0;}70%{transform:scale(1.25) rotate(5deg);}100%{transform:scale(1) rotate(0);}
+}
+.badge-title{font-size:1.6em;font-weight:900;letter-spacing:2px;text-transform:uppercase;
+  background:linear-gradient(135deg,#ffd700,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  margin-bottom:8px;}
+.badge-page p{color:rgba(196,181,253,.8);margin-bottom:6px;font-size:.92em;}
+.badge-count{color:rgba(255,255,255,.35);font-size:.8em;margin-bottom:24px;}
+.all-badges-row{font-size:2.2em;letter-spacing:6px;margin-bottom:16px;
+  filter:drop-shadow(0 0 12px rgba(255,215,0,.5));}
+.all-done-box{background:linear-gradient(135deg,rgba(251,191,36,.1),rgba(239,68,68,.1));
+  border:2px solid rgba(251,191,36,.35);border-radius:20px;padding:24px;margin-top:8px;}
+.all-done-box p{color:#fbbf24;font-weight:800;font-size:1.05em;margin-bottom:14px;}
+
+/* ── CERTIFICATE ── */
+#cert{display:none;min-height:100vh;background:radial-gradient(ellipse at center,#1e0042 0%,#0a0a1a 70%);
+  align-items:center;justify-content:center;padding:30px 20px;position:relative;z-index:200;}
+.cert-stars-bg{position:absolute;inset:0;pointer-events:none;}
+.ccard{position:relative;background:rgba(255,255,255,.04);border:2px solid rgba(251,191,36,.5);
+  border-radius:28px;padding:44px 36px;max-width:560px;width:100%;text-align:center;
+  box-shadow:0 0 80px rgba(251,191,36,.2),0 0 30px rgba(124,58,237,.3),inset 0 1px 0 rgba(255,255,255,.08);
+  backdrop-filter:blur(20px);margin:0 auto;}
+.cert-title{font-size:1.5em;font-weight:900;text-transform:uppercase;letter-spacing:3px;
+  background:linear-gradient(135deg,#ffd700,#fbbf24,#ff6b35);-webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  margin-bottom:6px;}
+.cert-sub{color:rgba(196,181,253,.5);font-size:.78em;letter-spacing:2px;margin-bottom:20px;}
+.cert-name{font-size:2em;font-weight:900;background:linear-gradient(135deg,#ec4899,#a78bfa);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;margin:14px 0;}
+.cert-desc{color:#c4b5fd;font-weight:700;font-size:.95em;line-height:1.7;margin-bottom:6px;}
+.cert-app{font-weight:800;color:#fff;font-size:1.05em;margin-bottom:20px;}
+.cert-badges-row{font-size:2.4em;letter-spacing:8px;margin:16px 0;
+  filter:drop-shadow(0 0 16px rgba(255,215,0,.6));}
+.cert-date{color:rgba(196,181,253,.35);font-size:.78em;margin-bottom:22px;}
+.btn-print{padding:14px 32px;border:none;border-radius:12px;cursor:pointer;font-size:.95em;font-weight:800;
+  letter-spacing:1px;text-transform:uppercase;
+  background:linear-gradient(135deg,#7c3aed,#ec4899);color:#fff;
+  box-shadow:0 8px 30px rgba(124,58,237,.4);transition:.2s;}
+.btn-print:hover{transform:translateY(-2px);}
+.cert-footer{color:rgba(255,255,255,.15);font-size:.68em;margin-top:20px;line-height:1.8;}
+
+/* CONFETTI */
+.confetti-piece{position:fixed;width:10px;height:10px;border-radius:2px;pointer-events:none;z-index:9999;
+  animation:confettiFall var(--dur) ease-in forwards;}
+@keyframes confettiFall{0%{transform:translateY(-20px) rotate(0deg);opacity:1;}100%{transform:translateY(100vh) rotate(720deg);opacity:0;}}
+
+@media(max-width:500px){
+  .match-container{grid-template-columns:1fr;}
+  .wcard{padding:32px 20px;}
+  .game-logo{font-size:2.4em;}
+  .badge-burst{font-size:3.5em;}
+}
+@media print{#app,#welcome{display:none!important;}#cert{display:flex!important;min-height:auto;background:none!important;}
+  .ccard{box-shadow:none;border:2px solid gold;}.cert-stars-bg{display:none;}}
+</style>
+</head>
+<body>
+
+<!-- STARS -->
+<div class="stars" id="stars"></div>
+
+<!-- WELCOME -->
+<div id="welcome">
+  <div class="welcome-glow"></div>
+  <div class="wcard">
+    <div class="trophy-icon">🏆</div>
+    <div class="game-logo">Super Reader</div>
+    <div class="game-sub">Quest</div>
+    <p>Conquer <strong>5 Worlds</strong>, master vocabulary,<br>and unlock your <strong>Champion Certificate!</strong></p>
+    <input class="name-input" type="text" id="nm" placeholder="Enter your name to begin..." maxlength="60">
+    <button class="btn-start" onclick="startApp()">⚔️ Begin Quest</button>
+    <div class="hct-tag">GED 100 · Higher Colleges of Technology · Designed by Nazila Motahari</div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="hud">
+    <div class="hud-title">⚔️ Super Reader Quest</div>
+    <div style="display:flex;align-items:center;gap:16px">
+      <div class="badge-tray" id="badgeTray"></div>
+      <div class="hud-player">
+        <div class="hud-avatar">🎮</div>
+        <div class="hud-name" id="hudName"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAP -->
+  <div id="worldmap">
+    <div class="map-title">
+      <h2>⚡ Choose Your World</h2>
+      <p>Complete each world to unlock the next</p>
+    </div>
+    <div class="worlds-path" id="worldList"></div>
+  </div>
+
+  <!-- WORLD VIEW -->
+  <div id="worldview">
+    <div class="wv-top">
+      <button class="btn-back" onclick="showMap()">← Map</button>
+      <div class="wv-top-icon" id="wvIcon"></div>
+      <h2 id="wvTitle"></h2>
+      <div class="wv-top-level" id="wvLevel"></div>
+    </div>
+    <div class="ch-tabs" id="chTabs"></div>
+    <div id="chPanel"></div>
+  </div>
+</div>
+
+<!-- CERTIFICATE -->
+<div id="cert">
+  <div class="cert-stars-bg" id="certStars"></div>
+  <div class="ccard">
+    <div style="font-size:3.5em;filter:drop-shadow(0 0 20px gold)">🏆</div>
+    <div class="cert-title">Champion Certificate</div>
+    <div class="cert-sub">Certificate of Achievement</div>
+    <div style="color:rgba(196,181,253,.5);font-size:.82em">This certifies that</div>
+    <div class="cert-name" id="cname"></div>
+    <div class="cert-desc">has conquered all 5 worlds and demonstrated</div>
+    <div class="cert-desc">outstanding reading, vocabulary &amp; comprehension skills in the</div>
+    <div class="cert-app">GED 100 Super Reader Quest</div>
+    <div class="cert-badges-row" id="certBadges"></div>
+    <div style="font-size:1.8em;letter-spacing:4px">⭐⭐⭐⭐⭐</div>
+    <div style="color:#ec4899;font-weight:800;font-size:1.05em;margin:10px 0">🌟 Outstanding Reader Champion! 🌟</div>
+    <div class="cert-date" id="cdate"></div>
+    <button class="btn-print" onclick="window.print()">🖨️ Print Certificate</button>
+    <div class="cert-footer">GED 100 – Develop English Language Skills<br>Higher Colleges of Technology | Designed by: Nazila Motahari</div>
+  </div>
+</div>
+
+<script>
+// ── STARS ──
+(function(){
+  const c=document.getElementById('stars');
+  for(let i=0;i<80;i++){
+    const s=document.createElement('div');s.className='star';
+    const sz=Math.random()*3+1;
+    s.style.cssText=`width:${sz}px;height:${sz}px;top:${Math.random()*100}%;left:${Math.random()*100}%;--d:${2+Math.random()*4}s;animation-delay:${Math.random()*4}s`;
+    c.appendChild(s);
+  }
+})();
+
+// ── DATA ──
+const W=[
+{id:0,title:"Pets & Animal Care",emoji:"🐾",badge:"🐶",bname:"Animal Lover",level:"A2",col:"#7c3aed",
+reading:`<p>Many people love having pets at home. Dogs, cats, and birds are some of the most popular pets in the world. Pets can make us feel happy and less lonely. They are wonderful companions, especially for people who live alone.</p>
+<p>However, having a pet is a big responsibility. Pets need food, water, and a safe place to live. You must feed them every day and make sure they always have clean water. Dogs also need exercise, such as walks in the park. If your pet is sick, you should take it to a veterinarian — a doctor who treats animals.</p>
+<p>Training your pet is also important. When you train a dog, it learns how to behave well at home and in public. A happy, healthy pet needs love, care, and attention every single day.</p>`,
+vocab:[{w:"companion",d:"a friend or animal that spends time with you"},{w:"responsibility",d:"something important that you must take care of"},{w:"veterinarian",d:"a doctor who treats animals"},{w:"exercise",d:"physical activity that keeps the body healthy"},{w:"training",d:"teaching an animal to behave in a certain way"},{w:"attention",d:"time and care you give to someone"}],
+fb:[{s:"My dog is my best ___ — he is always by my side.",b:"companion",o:["companion","destination","profession","atmosphere"]},{s:"Owning a pet is a big ___. You must care for it every day.",b:"responsibility",o:["responsibility","discount","salary","tradition"]},{s:"When my cat was sick, I took her to the ___ for help.",b:"veterinarian",o:["customer","veterinarian","internship","budget"]},{s:"Dogs need daily ___, like long walks in the park.",b:"exercise",o:["browse","exercise","purchase","salary"]},{s:"Good ___ helps a dog learn how to behave well at home.",b:"training",o:["attention","training","culture","opportunity"]}],
+cq:[{t:"Skimming",q:"What is the main topic of this passage?",o:["How to cook healthy food","Why people love having pets","The best dog breeds in the world","How to train wild animals"],a:1},{t:"Scanning",q:"What does a veterinarian do?",o:["Sells pet food","Trains dogs in parks","Treats sick animals","Walks dogs every day"],a:2},{t:"Scanning",q:"What do dogs need besides food and water?",o:["Television","Exercise","A large garden","Other dogs"],a:1},{t:"Comprehension",q:"Why are pets especially good for people who live alone?",o:["They are cheap to keep","They don't need much care","They are companions and reduce loneliness","They sleep all day"],a:2},{t:"Inference",q:"What kind of person would probably NOT enjoy having a pet?",o:["Someone who feels lonely","Someone who loves animals","Someone who travels constantly and is rarely home","Someone who has a large house"],a:2}]
+},
+{id:1,title:"Cafés & Coffee Culture",emoji:"☕",badge:"☕",bname:"Café Explorer",level:"A2",col:"#0891b2",
+reading:`<p>Cafés are popular places where people go to drink coffee, tea, or other beverages. In many cities around the world, cafés are more than just places to eat and drink. They are social spaces where friends meet, students study, and business people have meetings.</p>
+<p>The atmosphere of a café is very important. Most cafés create a warm, relaxing environment with comfortable chairs, soft music, and nice lighting. This makes customers want to stay longer and enjoy their time there.</p>
+<p>Coffee is one of the most popular beverages in the world. There are many different types, such as espresso, cappuccino, and latte. Some people prefer tea or fresh juice instead.</p>
+<p>In the UAE, café culture is growing fast. New cafés open every month in cities like Abu Dhabi and Dubai. Many young people love spending time in cafés with their friends after school or work.</p>`,
+vocab:[{w:"beverage",d:"a drink, such as coffee, tea, or juice"},{w:"atmosphere",d:"the feeling or mood of a place"},{w:"social",d:"relating to activities done together with other people"},{w:"relaxing",d:"making you feel calm and comfortable"},{w:"customer",d:"a person who buys something from a shop or café"},{w:"popular",d:"liked or enjoyed by many people"}],
+fb:[{s:"Coffee and tea are my favourite ___ in the morning.",b:"beverages",o:["beverages","companions","qualifications","traditions"]},{s:"The café had a great ___ — soft music, warm lights, and friendly staff.",b:"atmosphere",o:["atmosphere","salary","destination","purchase"]},{s:"Cafés are ___ spaces where friends and colleagues can meet.",b:"social",o:["locked","social","responsible","convenient"]},{s:"Sitting in a quiet café with a good book is very ___.",b:"relaxing",o:["relaxing","confusing","expensive","boring"]},{s:"This new café became very ___ because of its amazing coffee.",b:"popular",o:["popular","locked","lonely","qualified"]}],
+cq:[{t:"Skimming",q:"What is this passage mainly about?",o:["How to make coffee at home","The culture of cafés and why people enjoy them","The history of coffee in Arabia","How to open a new café"],a:1},{t:"Scanning",q:"Which type of coffee is mentioned in the passage?",o:["Americano","Green tea","Cappuccino","Milkshake"],a:2},{t:"Scanning",q:"In which UAE cities are new cafés opening every month?",o:["Sharjah and Ajman","Abu Dhabi and Dubai","Al Ain and Fujairah","Ras Al Khaimah"],a:1},{t:"Comprehension",q:"Why do cafés use comfortable chairs and soft music?",o:["To follow a government law","To make customers feel relaxed and stay longer","To attract only business people","To compete with restaurants"],a:1},{t:"Inference",q:"Why do you think students enjoy studying in cafés?",o:["Because teachers always meet them there","Because of the relaxing atmosphere and beverages","Because cafés are always completely silent","Because cafés offer free study materials"],a:1}]
+},
+{id:2,title:"Shopping: Online vs In Stores",emoji:"🛍️",badge:"🛒",bname:"Smart Shopper",level:"A2+",col:"#059669",
+reading:`<p>Shopping has changed a lot in recent years. Today, people can buy almost anything without leaving their homes. Online shopping is very convenient because you can browse products, compare prices, and make a purchase in just a few minutes.</p>
+<p>One big advantage of online shopping is that you can find discounts and special offers very easily. Many websites show the best deals from different shops at the same time. You can also read reviews from other customers before you buy. This helps you choose a good quality product.</p>
+<p>However, some people still prefer shopping in stores. When you shop in a store, you can see and touch the product before you buy it. You can also try on clothes to make sure they fit. If there is a problem with your purchase, it is often easier to return it to a store.</p>
+<p>In the UAE, both types of shopping are popular. Shopping malls are busy every weekend, but online shopping is also growing quickly. Many people use both methods — they browse products online and then buy them in stores, or they visit stores first and order online later.</p>`,
+vocab:[{w:"convenient",d:"easy to do without much effort or time"},{w:"browse",d:"to look at many things without buying right away"},{w:"compare",d:"to look at two or more things to find the differences"},{w:"purchase",d:"something you buy, or the act of buying something"},{w:"discount",d:"a reduction in the price of something"},{w:"quality",d:"how good or well-made something is"}],
+fb:[{s:"It is very ___ to shop from home — you don't need to go anywhere.",b:"convenient",o:["convenient","lonely","social","relaxing"]},{s:"I like to ___ the website before I decide what to buy.",b:"browse",o:["browse","return","feed","exercise"]},{s:"Always ___ prices from at least two websites to find the best deal.",b:"compare",o:["compare","train","explore","order"]},{s:"I got a 30% ___ on my new shoes during the online sale.",b:"discount",o:["discount","destination","salary","qualification"]},{s:"The ___ of this bag is excellent — it will last for many years.",b:"quality",o:["quality","atmosphere","budget","tradition"]}],
+cq:[{t:"Skimming",q:"What is the main idea of this passage?",o:["Why shopping is always expensive","Advantages and disadvantages of online vs in-store shopping","How to start your own online shop","Why malls are closing in the UAE"],a:1},{t:"Scanning",q:"What can you read online to help choose a good product?",o:["Advertisements","Special offers","Customer reviews","Price guides"],a:2},{t:"Scanning",q:"What is one advantage of shopping in a store?",o:["You always get free delivery","You can see and touch the product","Prices are always cheaper","You can shop at midnight"],a:1},{t:"Comprehension",q:"How do many UAE shoppers use BOTH types of shopping?",o:["They only shop online at night","They browse online then buy in stores, or visit stores then order online","They always go to malls on weekdays","They never use the internet for shopping"],a:1},{t:"Inference",q:"Which person would probably PREFER online shopping?",o:["Someone who enjoys trying on clothes","A person with very little free time","Someone who loves visiting malls with friends","A person who never trusts the internet"],a:1}]
+},
+{id:3,title:"Travelling to New Places",emoji:"✈️",badge:"🌍",bname:"World Traveller",level:"A2+",col:"#d97706",
+reading:`<p>Travelling to new places is one of the most exciting experiences in life. When you visit a new country or city, you can explore different cultures, taste new foods, and meet interesting people. Travel helps us understand the world better and opens our minds to new ideas.</p>
+<p>Before you travel, it is important to plan carefully. First, choose your destination — the place you want to visit. Are you looking for adventure, relaxation, or cultural experiences? Next, plan your budget. Travel can be expensive, so save money in advance and look for affordable accommodation, such as small hotels or apartments.</p>
+<p>When you arrive, try to experience the local culture. Visit traditional markets, taste the local food, and talk to local people. These experiences will make your trip more meaningful and unforgettable.</p>
+<p>Travelling also teaches us important life skills. It makes us more confident, flexible, and independent. When things go wrong — such as a delayed flight — we learn how to solve problems and stay calm.</p>
+<p>Today, many young people travel before starting their careers. This experience, sometimes called a "gap year," helps them grow as individuals and discover what they truly want from life.</p>`,
+vocab:[{w:"destination",d:"the place you are travelling to"},{w:"culture",d:"the traditions and way of life of a group of people"},{w:"explore",d:"to travel around a new place to discover what is there"},{w:"budget",d:"the amount of money you plan to spend"},{w:"accommodation",d:"a place to stay, such as a hotel or apartment"},{w:"tradition",d:"a custom or activity that people have done for a long time"}],
+fb:[{s:"My ___ for this holiday is Paris — I have always wanted to go there.",b:"destination",o:["destination","atmosphere","purchase","profession"]},{s:"Visiting local markets is a great way to learn about the ___ of a country.",b:"culture",o:["culture","discount","salary","training"]},{s:"I love to ___ new cities on foot — it is the best way to find hidden places.",b:"explore",o:["explore","browse","feed","compare"]},{s:"I only have 2,000 dirhams for this trip, so I need to manage my ___ carefully.",b:"budget",o:["budget","companion","veterinarian","responsibility"]},{s:"We booked our ___ near the beach — a small but very comfortable hotel.",b:"accommodation",o:["accommodation","beverage","opportunity","quality"]}],
+cq:[{t:"Skimming",q:"What is this passage mainly about?",o:["The best countries to visit for food","Why travelling is good and how to plan a trip","How to book the cheapest flights","The dangers of travelling alone"],a:1},{t:"Scanning",q:"What is a 'gap year'?",o:["A year without school","A period of travel before starting a career","A summer holiday for families","A break from work for health reasons"],a:1},{t:"Scanning",q:"What should you do FIRST when planning a trip?",o:["Book your accommodation","Learn the local language","Choose your destination","Start packing your bags"],a:2},{t:"Comprehension",q:"What life skills does travelling teach?",o:["Cooking and cleaning skills","Confidence, flexibility, and problem-solving","How to speak new languages","How to save money at home"],a:1},{t:"Inference",q:"Why does the writer suggest visiting local markets and eating local food?",o:["Because it is cheaper","Because it helps you truly experience the culture of a place","Because supermarkets are closed for tourists","Because local food is always healthier"],a:1}]
+},
+{id:4,title:"Choosing the Right Career",emoji:"💼",badge:"🎓",bname:"Career Champion",level:"A2+ High",col:"#dc2626",
+reading:`<p>Choosing the right career is one of the most important decisions in a person's life. Your career affects how you spend most of your time, how much money you earn, and how satisfied you feel each day. It is important to think carefully before deciding which profession to follow.</p>
+<p>Many young people choose a career based only on salary. While earning a good income is important, experts say that passion and personal interest matter just as much. If you choose a job that you love, you are more likely to work hard, develop your skills, and feel truly successful. If you choose a job only for money, you may feel bored or unhappy after a few years.</p>
+<p>When choosing a career, think about your strengths and interests. What subjects do you enjoy most at school? What activities make you lose track of time? These questions can help guide you toward the right profession.</p>
+<p>It is also important to research the qualifications you will need. Some careers — such as medicine or engineering — require many years of study. Others may only require specific skills or short courses. Look for opportunities to gain experience before you graduate, for example through an internship, volunteering, or part-time work.</p>
+<p>Finally, remember that careers can change over time. Many people switch professions at least once in their lives. The most important thing is to keep learning, stay motivated, and be open to new opportunities. Your first job does not have to be your last.</p>`,
+vocab:[{w:"profession",d:"a job that requires special training or education"},{w:"salary",d:"the money you receive regularly for doing your job"},{w:"passion",d:"a very strong interest or love for something"},{w:"qualification",d:"a skill or certificate showing you can do a job"},{w:"opportunity",d:"a chance to do or achieve something important"},{w:"internship",d:"a short period of work experience to learn about a career"}],
+fb:[{s:"Teaching is a wonderful ___ — it requires patience, training, and dedication.",b:"profession",o:["profession","beverage","companion","tradition"]},{s:"She accepted the job because it came with a high ___ and great benefits.",b:"salary",o:["salary","budget","atmosphere","exercise"]},{s:"My ___ is photography — I could take pictures all day and never feel tired.",b:"passion",o:["passion","discount","responsibility","purchase"]},{s:"You need a university ___ if you want to become a doctor or engineer.",b:"qualification",o:["qualification","destination","customer","beverage"]},{s:"The summer ___ gave her excellent experience before she graduated.",b:"internship",o:["internship","training","tradition","accommodation"]}],
+cq:[{t:"Skimming",q:"What is the main message of this passage?",o:["How to earn the highest salary","Why medicine is the best career","How to choose a career by thinking about passion, skills and qualifications","Why young people should not worry about working"],a:2},{t:"Scanning",q:"What do experts say matters as much as salary?",o:["Location of the company","Passion and personal interest","The name of the company","Working hours and holidays"],a:1},{t:"Scanning",q:"Name ONE way to gain work experience before graduating.",o:["Reading books about jobs","Watching career videos","Doing an internship or volunteering","Asking your parents"],a:2},{t:"Comprehension",q:"Why might a person feel unhappy if they choose a job only for money?",o:["Because money is not real success","Because they may feel bored or dissatisfied after a few years","Because high salaries always need long hours","Because employers don't always pay on time"],a:1},{t:"Inference",q:"What does 'Your first job does not have to be your last' mean?",o:["You should quit your first job immediately","It is normal and okay to change careers during your life","First jobs are always a bad experience","You should never stop working"],a:1}]
+}
+];
+
+// ── STATE ──
+let sName="",curWorld=0,curCh=0;
+let wst=W.map(()=>({read:false,match:{done:false,sel:null,matched:[],wrong:[]},fill:{done:false,score:0,ans:[],sub:false},comp:{done:false,score:0,ans:[],sub:false},badge:false}));
+let mrt={};
+
+function startApp(){
+  sName=document.getElementById('nm').value.trim();
+  if(!sName){alert('Please enter your name! 😊');return;}
+  document.getElementById('hudName').textContent=sName;
+  document.getElementById('welcome').style.display='none';
+  document.getElementById('app').style.display='block';
+  renderBadgeTray();renderMap();
+}
+
+function renderBadgeTray(){
+  document.getElementById('badgeTray').innerHTML=W.map((w,i)=>`<span class="tray-badge ${wst[i].badge?'lit':''}">${w.badge}</span>`).join('');
+}
+
+function getStars(i){const s=wst[i];return(s.match.done?1:0)+(s.fill.done?1:0)+(s.comp.done?1:0);}
+
+function renderMap(){
+  document.getElementById('worldmap').style.display='block';
+  document.getElementById('worldview').style.display='none';
+  const el=document.getElementById('worldList');el.innerHTML='';
+  W.forEach((w,i)=>{
+    const unlocked=i===0||wst[i-1].badge,done=wst[i].badge,stars=getStars(i);
+    const pct=Math.round(stars/3*100);
+    const div=document.createElement('div');div.className='world-card '+(done?'done':unlocked?'unlocked':'locked');
+    div.style.setProperty('--wbg',w.col);
+    div.innerHTML=`<div class="world-bg" style="background:linear-gradient(135deg,${w.col}22,${w.col}08)">
+      <div class="world-num">World ${i+1}</div>
+      <div class="world-emoji-wrap">${w.emoji}</div>
+      <div class="world-info">
+        <h3>${w.title}</h3>
+        <div class="world-level-tag">${w.level}</div>
+        <div class="world-stars">${'⭐'.repeat(stars)}${'<span style="opacity:.2">☆</span>'.repeat(3-stars)}</div>
+        <div class="world-status ${done?'s-done':unlocked?'s-unlocked':'s-locked'}">${done?'✅ Completed':unlocked?'▶ Ready to Play':'🔒 Locked'}</div>
+      </div>
+      <div class="world-badge-right ${done?'badge-glow':'badge-grey'}">${w.badge}</div>
+    </div>
+    <div class="world-prog-bar"><div class="world-prog-fill" style="width:${pct}%"></div></div>`;
+    if(unlocked) div.onclick=()=>openWorld(i);
+    el.appendChild(div);
+    if(i<4){const con=document.createElement('div');con.className='path-connector';el.appendChild(con);}
+  });
+  if(wst.every(s=>s.badge)){
+    const d=document.createElement('div');d.className='cert-unlock';
+    d.innerHTML=`<p>🎉 You conquered all 5 worlds, ${sName}!</p><button class="btn-cert" onclick="showCert()">🏆 Claim Champion Certificate</button>`;
+    el.appendChild(d);
+  }
+}
+
+function showMap(){renderMap();}
+
+function openWorld(i){
+  curWorld=i;const s=wst[i];
+  document.getElementById('worldmap').style.display='none';
+  document.getElementById('worldview').style.display='block';
+  document.getElementById('wvIcon').textContent=W[i].emoji;
+  document.getElementById('wvTitle').textContent=W[i].title;
+  document.getElementById('wvLevel').textContent=W[i].level;
+  curCh=!s.read?0:!s.match.done?1:!s.fill.done?2:3;
+  if(curCh===1&&!mrt[i])initMatch(i);
+  renderTabs();renderPanel();
+}
+
+function renderTabs(){
+  const s=wst[curWorld];
+  const tabs=[{l:'📖 Read',done:s.read,locked:false},{l:'🔤 Match',done:s.match.done,locked:!s.read},{l:'✏️ Fill',done:s.fill.done,locked:!s.match.done},{l:'🧠 Quiz',done:s.comp.done,locked:!s.fill.done}];
+  document.getElementById('chTabs').innerHTML=tabs.map((t,i)=>`<button class="ch-tab ${i===curCh?'active':''} ${t.done?'done-tab':''} ${t.locked?'locked-tab':''}" onclick="${t.locked?'':'goTab('+i+')'}">${t.l}${t.done?' ✅':''}</button>`).join('');
+}
+function goTab(i){curCh=i;renderTabs();renderPanel();}
+function renderPanel(){
+  const p=document.getElementById('chPanel');
+  if(curCh===0)p.innerHTML=renderRead();
+  else if(curCh===1)p.innerHTML=renderMatch();
+  else if(curCh===2)p.innerHTML=renderFill();
+  else p.innerHTML=renderComp();
+}
+
+// READ
+function renderRead(){
+  const w=W[curWorld];
+  return `<div class="panel"><div class="reading-box">${w.reading}</div>
+  <button class="btn-action" onclick="doneRead()">I've Read It! → Start Word Match 🔤</button></div>`;
+}
+function doneRead(){wst[curWorld].read=true;initMatch(curWorld);goTab(1);}
+
+// MATCH
+function initMatch(i){
+  const defs=[...W[i].vocab.map(v=>v.d)];
+  for(let j=defs.length-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));[defs[j],defs[k]]=[defs[k],defs[j]];}
+  mrt[i]={words:W[i].vocab.map(v=>v.w),defs,selW:null,selD:null,matched:[],wrong:[]};
+}
+function renderMatch(){
+  const s=wst[curWorld].match;
+  if(s.done) return `<div class="panel"><div class="result-box result-pass"><span class="score-big score-pass">✅ All Matched!</span><div class="result-msg">You know all the words. Excellent vocabulary work!</div><button class="btn-next" onclick="goTab(2)">Next: Fill in the Blank ✏️</button></div></div>`;
+  const m=mrt[curWorld],w=W[curWorld];
+  let h=`<div class="panel"><p class="panel-hint">👇 Click a <strong style="color:#c4b5fd">WORD</strong> then click its matching <strong style="color:#f9a8d4">DEFINITION</strong></p>
+  <div class="match-container"><div class="match-col">`;
+  m.words.forEach((wd,i)=>{
+    const ok=m.matched.includes(i),sel=m.selW===i,bad=m.wrong.includes('w'+i);
+    h+=`<div class="match-word ${ok?'ok':sel?'sel':bad?'bad':''}" onclick="${ok?'':'selW('+i+')'}">${wd}</div>`;
+  });
+  h+=`</div><div class="match-col">`;
+  m.defs.forEach((df,i)=>{
+    const ok=m.matched.some(wi=>w.vocab[wi].d===df),sel=m.selD===i,bad=m.wrong.includes('d'+i);
+    h+=`<div class="match-def ${ok?'ok':sel?'sel':bad?'bad':''}" onclick="${ok?'':'selD('+i+')'}">${df}</div>`;
+  });
+  return h+`</div></div><div class="match-progress">Matched ${m.matched.length} of ${m.words.length}</div></div>`;
+}
+function selW(i){const m=mrt[curWorld];m.selW=i;m.wrong=[];if(m.selD!==null)tryMatch();else renderPanel();}
+function selD(i){const m=mrt[curWorld];m.selD=i;m.wrong=[];if(m.selW!==null)tryMatch();else renderPanel();}
+function tryMatch(){
+  const m=mrt[curWorld],w=W[curWorld];
+  if(w.vocab[m.selW].d===m.defs[m.selD]){
+    m.matched.push(m.selW);
+    if(m.matched.length===w.vocab.length){wst[curWorld].match.done=true;renderTabs();}
+  } else {
+    m.wrong=['w'+m.selW,'d'+m.selD];
+    m.selW=null;m.selD=null;renderPanel();
+    setTimeout(()=>{if(mrt[curWorld])mrt[curWorld].wrong=[];renderPanel();},700);return;
+  }
+  m.selW=null;m.selD=null;renderPanel();
+}
+
+// FILL
+function renderFill(){
+  const s=wst[curWorld].fill,w=W[curWorld];
+  if(s.done) return `<div class="panel"><div class="result-box result-pass"><span class="score-big score-pass">${s.score}/${w.fb.length} Correct!</span><div class="result-msg">Your vocabulary skills are strong — well done!</div><button class="btn-next" onclick="goTab(3)">Next: Comprehension Quiz 🧠</button></div></div>`;
+  if(!s.ans.length)wst[curWorld].fill.ans=new Array(w.fb.length).fill(null);
+  let h=`<div class="panel"><p class="panel-hint">✏️ Choose the best word to complete each sentence</p>`;
+  w.fb.forEach((q,i)=>{
+    const sel=s.ans[i],sub=s.sub,ok=sel===q.b;
+    h+=`<div class="fb-q"><p>${q.s.replace('___',`<span class="blank-word">___</span>`)}</p>
+    <div class="fb-opts">${q.o.map(op=>{let c='fb-opt';if(sub){if(op===q.b)c+=' ok';else if(op===sel&&!ok)c+=' bad';}else if(op===sel)c+=' sel';return`<button class="${c}" onclick="${sub?'':'pickFB('+i+',\''+op+'\')'}">${op}</button>`}).join('')}</div></div>`;
+  });
+  const answered=s.ans.filter(a=>a!==null).length;
+  if(!s.sub) h+=`<button class="btn-action" onclick="submitFill()" ${answered<w.fb.length?'disabled':''}>Submit Answers</button>`;
+  else{
+    const sc=w.fb.filter((q,i)=>s.ans[i]===q.b).length,pct=Math.round(sc/w.fb.length*100);
+    if(pct>=80) h+=`<div class="result-box result-pass"><span class="score-big score-pass">${sc}/${w.fb.length} — ${pct}%</span><div class="result-msg">🎉 Excellent! Moving to the next challenge.</div><button class="btn-next" onclick="goTab(3)">Next: Comprehension Quiz 🧠</button></div>`;
+    else h+=`<div class="result-box result-fail"><span class="score-big score-fail">${sc}/${w.fb.length} — ${pct}%</span><div class="result-msg">You need 80% to pass. Re-read the passage and try again!</div><button class="btn-retry" onclick="retryFill()">🔄 Try Again</button></div>`;
+  }
+  return h+'</div>';
+}
+function pickFB(i,opt){wst[curWorld].fill.ans[i]=opt;renderPanel();}
+function submitFill(){
+  const s=wst[curWorld].fill,w=W[curWorld];s.sub=true;
+  const sc=w.fb.filter((q,i)=>s.ans[i]===q.b).length;
+  s.score=sc;if(sc/w.fb.length>=0.8)s.done=true;
+  renderTabs();renderPanel();
+}
+function retryFill(){const s=wst[curWorld].fill;s.sub=false;s.ans=new Array(W[curWorld].fb.length).fill(null);renderPanel();}
+
+// COMP
+function renderComp(){
+  const s=wst[curWorld].comp,w=W[curWorld];
+  if(s.done&&wst[curWorld].badge) return renderBadge();
+  if(!s.ans.length)wst[curWorld].comp.ans=new Array(w.cq.length).fill(null);
+  let h=`<div class="panel"><p class="panel-hint">🧠 Score 80% or more to earn your badge!</p>`;
+  w.cq.forEach((q,i)=>{
+    const sel=s.ans[i],sub=s.sub,ok=sel===q.a;
+    h+=`<div class="comp-q"><div class="qtype-tag">${q.t}</div><p class="qtxt">${i+1}. ${q.q}</p>
+    <div class="comp-opts">${q.o.map((op,j)=>{let c='comp-opt';if(sub){if(j===q.a)c+=' ok';else if(j===sel&&!ok)c+=' bad';}else if(j===sel)c+=' sel';return`<button class="${c}" onclick="${sub?'':'pickComp('+i+','+j+')'}">${op}</button>`}).join('')}</div></div>`;
+  });
+  const answered=s.ans.filter(a=>a!==null).length;
+  if(!s.sub) h+=`<button class="btn-action" onclick="submitComp()" ${answered<w.cq.length?'disabled':''}>Submit Answers</button>`;
+  else{
+    const sc=w.cq.filter((q,i)=>s.ans[i]===q.a).length,pct=Math.round(sc/w.cq.length*100);
+    if(pct>=80) h+=`<div class="result-box result-pass"><span class="score-big score-pass">${sc}/${w.cq.length} — ${pct}%</span><div class="result-msg">🎉 Fantastic! Your badge awaits!</div><button class="btn-cert" onclick="claimBadge()">🏅 Claim Your Badge!</button></div>`;
+    else h+=`<div class="result-box result-fail"><span class="score-big score-fail">${sc}/${w.cq.length} — ${pct}%</span><div class="result-msg">You need 80% to earn your badge. Re-read the passage carefully!</div><button class="btn-retry" onclick="retryComp()">🔄 Try Again</button></div>`;
+  }
+  return h+'</div>';
+}
+function pickComp(i,j){wst[curWorld].comp.ans[i]=j;renderPanel();}
+function submitComp(){
+  const s=wst[curWorld].comp,w=W[curWorld];s.sub=true;
+  const sc=w.cq.filter((q,i)=>s.ans[i]===q.a).length;
+  s.score=sc;if(sc/w.cq.length>=0.8)s.done=true;
+  renderTabs();renderPanel();
+}
+function retryComp(){const s=wst[curWorld].comp;s.sub=false;s.ans=new Array(W[curWorld].cq.length).fill(null);renderPanel();}
+function claimBadge(){wst[curWorld].badge=true;renderBadgeTray();spawnConfetti();renderPanel();}
+
+function renderBadge(){
+  const w=W[curWorld],allDone=wst.every(s=>s.badge);
+  return `<div class="badge-page">
+    <span class="badge-burst">${w.badge}</span>
+    <div class="badge-title">${w.bname}!</div>
+    <p>Congratulations, <strong>${sName}</strong>!</p>
+    <p>You completed: <em>${w.title}</em></p>
+    <div class="badge-count">${wst.filter(s=>s.badge).length} of 5 badges collected</div>
+    ${allDone?`<div class="all-done-box">
+      <div class="all-badges-row">${W.map(x=>x.badge).join('')}</div>
+      <p>🎉 You conquered ALL 5 worlds, ${sName}!</p>
+      <button class="btn-cert" onclick="showCert()">🏆 Claim Champion Certificate</button>
+    </div>`:`<button class="btn-action btn-sm" onclick="showMap()">🗺️ Back to World Map</button>`}
+  </div>`;
+}
+
+function spawnConfetti(){
+  const colors=['#ffd700','#ec4899','#7c3aed','#34d399','#fbbf24','#f87171'];
+  for(let i=0;i<60;i++){
+    const el=document.createElement('div');el.className='confetti-piece';
+    el.style.cssText=`left:${Math.random()*100}vw;background:${colors[Math.floor(Math.random()*colors.length)]};width:${6+Math.random()*10}px;height:${6+Math.random()*10}px;border-radius:${Math.random()>.5?'50%':'2px'};--dur:${1.5+Math.random()*2}s;animation-delay:${Math.random()*.5}s`;
+    document.body.appendChild(el);setTimeout(()=>el.remove(),3500);
+  }
+}
+
+function showCert(){
+  document.getElementById('app').style.display='none';
+  const c=document.getElementById('cert');c.style.display='flex';
+  document.getElementById('cname').textContent=sName;
+  document.getElementById('certBadges').textContent=W.map(w=>w.badge).join(' ');
+  document.getElementById('cdate').textContent='Completed: '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+  spawnConfetti();
+}
+</script>
+</body>
+</html>
